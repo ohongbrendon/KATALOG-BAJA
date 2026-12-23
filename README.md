@@ -19,6 +19,12 @@ yang kuat, diurutkan dari yang teringan.
 
 ## Tab Tulangan Beton
 
+**Simulasi penampang balok:** gambar penampang mengikuti b, selimut dan Ø sengkang dari parameter;
+tinggi h = 1,5·b bila tidak diisi. Isi jumlah dan diameter tulangan atas/bawah; batang disusun per
+lapis sesuai jumlah maksimum per lapis, jarak antar lapis maks(25; db) (SNI 2847:2019 25.2.2).
+Ringkasan menampilkan As, jumlah lapis, jarak bersih aktual vs syarat, tinggi efektif d dan ρ.
+Tombol **gambar ↑** di tabel pilihan As perlu memindahkan susunan itu ke gambar.
+
 Tab ini dibuat sesuai **Tabel Penulangan.xlsx**. Hasil hitungannya sudah dicek sama untuk 791 sel. Parameternya bisa diubah langsung di halaman:
 
 - **Berat & luas per diameter**: P6 sampai D50, dalam kg/m, kg per batang, dan batang per ton. Ada juga kalkulator berat (Ø × jumlah × panjang).

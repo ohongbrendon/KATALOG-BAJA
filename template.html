@@ -157,6 +157,12 @@ table.mat tr.rowsel td{background:var(--sel)}
 .calc{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;background:var(--soft);border-radius:9px;padding:10px 12px;margin-top:12px}
 .calc b.res{font:700 18px var(--mono);color:var(--accent)}
 .warnline{font-size:12px;color:var(--warn);margin-top:6px}
+.secgrid{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:16px 28px;align-items:start}
+@media (max-width:820px){.secgrid{grid-template-columns:1fr}}
+.secdraw svg{width:100%;height:auto;max-height:520px;display:block}
+.secdraw text{font-family:var(--sans);fill:var(--muted)}
+.sum td.bad,.sum b.bad{color:var(--bad)}
+.lnk{cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:6px;padding:1px 7px;font-size:11px;margin-left:6px}
 .formula{font:12px var(--mono);color:var(--muted);margin-top:8px}
 </style>
 </head>
@@ -253,6 +259,20 @@ table.mat tr.rowsel td{background:var(--sel)}
       </div>
     </div>
     <div class="cb hint" id="tSnote" style="margin:0"></div>
+  </div>
+
+  <div class="card" id="cSec">
+    <div class="ch"><h2>Simulasi penampang balok<small>Lebar b mengikuti parameter di atas · tinggi h = 1,5·b bila tidak diisi</small></h2>
+      <div class="params">
+        <label class="ctl">h <input id="gH" type="number" min="0" step="any" placeholder="1,5·b"> mm</label>
+        <label class="ctl">Bawah <input id="gNb" type="number" value="3" min="0" step="1" style="width:56px"> D <select id="gDb"></select></label>
+        <label class="ctl">Atas <input id="gNt" type="number" value="2" min="0" step="1" style="width:56px"> D <select id="gDt"></select></label>
+      </div>
+    </div>
+    <div class="cb secgrid">
+      <div class="secdraw" id="gSvg"></div>
+      <div class="sum" id="gSum" style="margin:0"></div>
+    </div>
   </div>
 
   <div class="tgrid">
@@ -711,8 +731,80 @@ function matHTML({corner, groups, cols, rows, rowHead, cell}){
   return h + '</tbody>';
 }
 
+/* ---------------------------------------------- simulasi penampang balok */
+const BAR_D = [10,13,16,19,22,25,29,32];
+function layout(n, d, P, h, fromTop){
+  // susun n batang ke lapis-lapis; jarak bersih antar lapis = maks(25, d) (SNI 2847 25.2.2)
+  const nl = nPerLayer(P.b, d, P.cover, P.dbs, P.s) || 1;
+  const bars = [], xL = P.cover+P.dbs+d/2, xR = P.b-xL, gapV = Math.max(25, d);
+  let left = n, k = 0;
+  while(left>0){
+    const m = Math.min(left, nl);
+    const y0 = P.cover+P.dbs+d/2 + k*(d+gapV);
+    const y = fromTop ? y0 : h - y0;
+    for(let i=0;i<m;i++) bars.push({x: m===1 ? (n===1 ? xL : P.b/2) : xL + i*(xR-xL)/(m-1), y, d, k});
+    left -= m; k++;
+  }
+  const n1 = Math.min(n, nl);
+  const clear = n1>1 ? (P.b-2*(P.cover+P.dbs)-n1*d)/(n1-1) : null;
+  return {bars, layers:k, nl, clear};
+}
+function renderSection(P){
+  const b = P.b, hIn = num('gH'), h = hIn>0 ? hIn : 1.5*b;
+  if(!(b>0)){ $('#gSvg').innerHTML=''; $('#gSum').innerHTML='<p class="hint">Isi lebar b balok.</p>'; return; }
+  const nb = Math.max(0,Math.round(num('gNb')||0)), db = +$('#gDb').value;
+  const nt = Math.max(0,Math.round(num('gNt')||0)), dt = +$('#gDt').value;
+  const B = layout(nb, db, P, h, false), T = layout(nt, dt, P, h, true);
+  const sMin = d => Math.max(25, d, 4/3*(P.agg||0));
+
+  // gambar (satuan mm)
+  const pad = Math.max(b,h)*0.22, fs = Math.max(b,h)*0.045, sw = Math.max(b,h)/300;
+  const c = P.cover, ds = P.dbs, rIn = 2*ds;              // radius dalam sengkang ≈ 2·dbs (tampilan)
+  const sx = c+ds/2, sy = c+ds/2, sW = b-2*c-ds, sH = h-2*c-ds, rr = rIn+ds/2;
+  const hookL = Math.max(6*ds, 75);
+  const hook = `M${sx+rr+ds*0.2},${sy+ds*0.1} l${hookL*0.7},${hookL*0.7} M${sx+ds*0.1},${sy+rr+ds*0.2} l${hookL*0.7},${hookL*0.7}`;
+  const barSVG = arr => arr.map(o=>`<circle cx="${o.x}" cy="${o.y}" r="${o.d/2}" style="fill:var(--steel-dark)"/>`).join('');
+  const dimH = (x1,x2,y,t)=>`<path d="M${x1},${y}H${x2}M${x1},${y-fs*.4}v${fs*.8}M${x2},${y-fs*.4}v${fs*.8}" style="stroke:var(--muted)" stroke-width="${sw}"/><text x="${(x1+x2)/2}" y="${y-fs*.45}" font-size="${fs}" text-anchor="middle">${t}</text>`;
+  const dimV = (y1,y2,x,t)=>`<path d="M${x},${y1}V${y2}M${x-fs*.4},${y1}h${fs*.8}M${x-fs*.4},${y2}h${fs*.8}" style="stroke:var(--muted)" stroke-width="${sw}"/><text x="${x-fs*.5}" y="${(y1+y2)/2}" font-size="${fs}" text-anchor="middle" transform="rotate(-90 ${x-fs*.5} ${(y1+y2)/2})">${t}</text>`;
+  const lbl = (y,t,anchorY)=>`<text x="${b+pad*0.18}" y="${y}" font-size="${fs*0.95}" dominant-baseline="${anchorY}" style="fill:var(--ink)">${t}</text>`;
+  const yBot = B.bars.length ? Math.min(...B.bars.map(o=>o.y)) : h-c, yTop = T.bars.length ? Math.max(...T.bars.map(o=>o.y)) : c;
+  $('#gSvg').innerHTML = `<svg viewBox="${-pad} ${-pad*0.6} ${b+pad*2.1} ${h+pad*1.25}" role="img" aria-label="Penampang balok ${dimf(b)} x ${dimf(Math.round(h))}">
+    <rect x="0" y="0" width="${b}" height="${h}" style="fill:var(--soft);stroke:var(--steel)" stroke-width="${sw*1.5}"/>
+    <rect x="${sx}" y="${sy}" width="${sW}" height="${sH}" rx="${rr}" style="fill:none;stroke:var(--accent)" stroke-width="${ds}"/>
+    <path d="${hook}" style="stroke:var(--accent)" stroke-width="${ds}" stroke-linecap="round" fill="none"/>
+    ${barSVG(T.bars)}${barSVG(B.bars)}
+    ${dimH(0,b,-pad*0.25,'b = '+dimf(b))}
+    ${dimV(0,h,-pad*0.3,'h = '+dimf(Math.round(h)))}
+    ${nt?lbl(yTop,`${nt}D${dt}`,'middle'):''}${nb?lbl(yBot,`${nb}D${db}`,'middle'):''}
+    ${lbl(h/2,`Ø${ds}`,'middle')}
+    <text x="${b/2}" y="${h+pad*0.45}" font-size="${fs}" text-anchor="middle">selimut ${dimf(c)} · sengkang Ø${ds}</text>
+  </svg>`;
+
+  // ringkasan
+  const As = (n,d)=>n*asBar(d);
+  const yc = B.bars.length ? B.bars.reduce((s,o)=>s+(h-o.y),0)/B.bars.length : NaN;   // titik berat tul. bawah dari serat bawah
+  const deff = h - yc, rho = As(nb,db)/(b*deff);
+  const row = (k,v,cls='')=>`<tr><td>${k}</td><td class="${cls}">${v}</td></tr>`;
+  const clr = (L,d)=> L.clear===null ? '–' : `${nf(L.clear,3)} mm ${L.clear<sMin(d)?'<b class="bad">&lt; '+nf(sMin(d),3)+' (kurang)</b>':'≥ '+nf(sMin(d),3)+' ✓'}`;
+  $('#gSum').innerHTML = `<table>
+    ${row('Penampang b × h', `${dimf(b)} × ${dimf(Math.round(h))} mm${hIn>0?'':' (h = 1,5·b)'}`)}
+    ${row('Tulangan bawah', nb?`${nb}D${db} · As = ${nf(As(nb,db))} mm² · ${B.layers} lapis (maks ${B.nl}/lapis)`:'–', B.layers>1?'':'')}
+    ${row('Jarak bersih bawah', nb?clr(B,db):'–')}
+    ${row('Tulangan atas', nt?`${nt}D${dt} · As' = ${nf(As(nt,dt))} mm² · ${T.layers} lapis (maks ${T.nl}/lapis)`:'–')}
+    ${row('Jarak bersih atas', nt?clr(T,dt):'–')}
+    ${row('Tinggi efektif d', nb?`${nf(deff)} mm`:'–')}
+    ${row('ρ = As/(b·d)', nb?`${nf(rho*100,3)} %`:'–')}
+    ${row('Berat tulangan', `${f3(nb*kgm(db)+nt*kgm(dt))} kg/m (tanpa sengkang)`)}
+  </table>
+  <p class="hint">Jarak bersih antar lapis diambil maks(25 mm; db) sesuai SNI 2847:2019 25.2.2. Klik <b>gambar ↑</b> pada tabel pilihan As perlu untuk memakai susunannya sebagai tulangan bawah.</p>`;
+}
+
 function renderTul(){
   const P = {b:num('tB'), cover:num('tCover'), dbs:+$('#tDbs').value, s:num('tS'), agg:num('tAgg'), len:num('tLen')||12};
+  if(!$('#gDb').options.length){
+    $('#gDb').innerHTML = BAR_D.map(d=>`<option ${d===16?'selected':''}>${d}</option>`).join('');
+    $('#gDt').innerHTML = BAR_D.map(d=>`<option ${d===13?'selected':''}>${d}</option>`).join('');
+  }
 
   /* catatan jarak bersih SNI 2847:2019 25.2.1 */
   const sMinFor = db => Math.max(25, db, 4/3*(P.agg||0));
@@ -726,6 +818,8 @@ function renderTul(){
   if(!$('#cD').options.length) $('#cD').innerHTML = DIAS.map(x=>`<option value="${x.d}" ${x.d===13?'selected':''}>${x.k}</option>`).join('');
   $('#cRes').textContent = nf(kgm(+$('#cD').value)*(num('cN')||0)*(num('cL')||0), 5);
 
+  renderSection(P);
+
   /* 2. luas longitudinal */
   const lD = list('lDias'), lN = Math.min(200, Math.max(1, Math.round(num('lN')||40))), lReq = num('lReq');
   const L = TUL.longitudinal(lD, lN);
@@ -737,7 +831,7 @@ function renderTul(){
       const nl = nPerLayer(P.b,d,P.cover,P.dbs,P.s); return {d,n,As:n*asBar(d),w:n*kgm(d),nl,lap:nl?Math.ceil(n/nl):Infinity, sOK:P.s>=sMinFor(d)}; }).filter(Boolean);
     const best = opts.filter(o=>o.lap===1).sort((a,b)=>a.w-b.w)[0];
     $('#lSum').innerHTML = `<table><tr><th>Pilihan</th><th>As (mm²)</th><th>As/As perlu</th><th>Berat (kg/m)</th><th>Maks per lapis (b = ${dimf(P.b)})</th><th>Lapis</th></tr>`+
-      opts.map(o=>`<tr><td><b>${o.n}D${o.d}</b>${o===best?' <span class="pill y">teringan 1 lapis</span>':''}</td><td>${nf(o.As)}</td><td>${nf(o.As/lReq,3)}</td><td>${f3(o.w)}</td><td>${o.nl}</td><td>${o.lap===Infinity?'<span class="pill n">tidak muat</span>':o.lap===1?'<span class="pill y">1 lapis</span>':`<span class="pill n">${o.lap} lapis</span>`}</td></tr>`).join('')+'</table>';
+      opts.map(o=>`<tr><td><b>${o.n}D${o.d}</b>${o===best?' <span class="pill y">teringan 1 lapis</span>':''}<button class="lnk" data-gambar="${o.n},${o.d}" title="Tampilkan di simulasi penampang (tulangan bawah)">gambar ↑</button></td><td>${nf(o.As)}</td><td>${nf(o.As/lReq,3)}</td><td>${f3(o.w)}</td><td>${o.nl}</td><td>${o.lap===Infinity?'<span class="pill n">tidak muat</span>':o.lap===1?'<span class="pill y">1 lapis</span>':`<span class="pill n">${o.lap} lapis</span>`}</td></tr>`).join('')+'</table>';
   } else $('#lSum').innerHTML = '<p class="hint">Isi <b>As perlu</b> untuk menandai kombinasi yang memenuhi dan melihat pilihan teringan yang muat satu lapis pada lebar b.</p>';
 
   /* 3. jumlah maks per lapis */
@@ -831,6 +925,10 @@ document.addEventListener('keydown',e=>{
 $('#tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setPage(b.dataset.p); });
 $('#pg-tul').addEventListener('input', renderTul);
 $('#pg-tul').addEventListener('change', renderTul);
+$('#pg-tul').addEventListener('click', e=>{
+  const g=e.target.closest('[data-gambar]');
+  if(g){ const [n,d]=g.dataset.gambar.split(','); $('#gNb').value=n; $('#gDb').value=d; renderTul(); $('#cSec').scrollIntoView({behavior:'smooth',block:'start'}); return; }
+});
 $('#pg-tul').addEventListener('click', e=>{ const b=e.target.closest('[data-copy]'); if(b){ copyTable(b.dataset.copy); b.textContent='Tersalin ✓'; setTimeout(()=>b.textContent='Salin ke Excel',1200);} });
 $('#banner').addEventListener('click', e=>{ if(e.target.closest('[data-goto-tul]')) setPage('tul'); });
 if(location.hash.startsWith('#q=')) $('#q').value = decodeURIComponent(location.hash.slice(3));
