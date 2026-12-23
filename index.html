@@ -69,6 +69,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 .results tbody tr:hover{background:var(--soft)}
 .results tbody tr.sel{background:var(--sel)}
 .tag{display:inline-block;font:11px var(--sans);padding:1px 7px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.results td.ck-ok{color:var(--ok);font-weight:600}
+.results td.ck-ng{color:var(--warn);font-weight:600}
+.req select.f-in{min-width:0}
+#cek .req{grid-template-columns:78px 1fr}
 .best{color:var(--ok);font-size:11px;font-family:var(--sans);margin-left:6px;font-weight:600}
 .empty{padding:40px;text-align:center;color:var(--muted)}
 aside.detail{position:sticky;top:132px;max-height:calc(100vh - 150px);overflow:auto}
@@ -185,6 +189,22 @@ table.mat tr.rowsel td{background:var(--sel)}
       <div class="req"><span>rmin ≥</span><input class="f-in" id="rR" type="number" min="0" step="any" placeholder="cm"></div>
       <div class="req"><span>A ≥</span><input class="f-in" id="rA" type="number" min="0" step="any" placeholder="cm²"></div>
       <p class="hint">Jika ada syarat, hasil diurutkan dari yang teringan — baris pertama adalah profil paling ekonomis yang memenuhi.</p>
+    </div>
+    <div class="fg" id="cek">
+      <h3>Cek batang (SNI 1729:2020)</h3>
+      <div class="seg" id="mode" style="margin-bottom:6px"><button data-m="tarik" class="on">Tarik</button><button data-m="tekan">Tekan</button></div>
+      <div class="req"><span>Bentang L</span><input class="f-in" id="kL" type="number" min="0" step="any" placeholder="m"></div>
+      <div class="req"><span>K</span><input class="f-in" id="kK" type="number" min="0" step="any" value="1"></div>
+      <div class="req"><span>Mutu</span><select class="f-in" id="kMutu">
+        <option value="240,370">BJ 37 (fy 240)</option>
+        <option value="250,410" selected>BJ 41 (fy 250)</option>
+        <option value="290,500">BJ 50 (fy 290)</option>
+        <option value="410,550">BJ 55 (fy 410)</option>
+      </select></div>
+      <div class="req" id="rowU"><span>U (Ae/Ag)</span><input class="f-in" id="kU" type="number" min="0" max="1" step="any" value="0.85"></div>
+      <div class="req"><span id="lblPu">Tu perlu</span><input class="f-in" id="kPu" type="number" min="0" step="any" placeholder="kN"></div>
+      <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="kOnly"> Hanya yang memenuhi</label>
+      <p class="hint" id="kHint"></p>
     </div>
     <div class="fg">
       <h3>Panjang batang</h3>
@@ -376,7 +396,7 @@ function numScore(it, nums){
 }
 
 /* ------------------------------------------------------------ state */
-const S = {types:new Set(), len:6, sortKey:null, sortDir:1, sel:null};
+const S = {types:new Set(), len:6, mode:'tarik', sortKey:null, sortDir:1, sel:null};
 const reqFields = [['rIx','Ix'],['rIy','Iy'],['rSx','Sx'],['rZx','Zx'],['rR','_rmin'],['rA','A']];
 
 const COLS = [
@@ -393,14 +413,62 @@ const COLS = [
   {k:'rx', h:'rx', u:'cm'},
   {k:'ry', h:'ry', u:'cm'},
 ];
+const COLS_CEK = [
+  {k:'_lam', h:'KL/r', u:''},
+  {k:'_Lmax', h:'L maks', u:'m'},
+  {k:'_phiPn', h:'φPn', u:'kN'},
+  {k:'_ratio', h:'Rasio', u:'Pu/φPn'},
+];
+
+/* ---------------------------------------------- cek batang tarik / tekan
+   r = rmin (rv untuk siku). Tarik: L/r ≤ 300 (D1, anjuran);
+   φTn = min(0,9·fy·Ag ; 0,75·fu·U·Ag)  — An dianggap = Ag (tanpa lubang).
+   Tekan: KL/r ≤ 200 (E2, anjuran); tekuk lentur E3:
+   Fe = π²E/(KL/r)², Fcr = 0,658^(fy/Fe)·fy bila fy/Fe ≤ 2,25, selain itu 0,877·Fe; φ = 0,9.
+   Tekuk lokal (elemen langsing, E7) dan tekuk torsi/lentur-torsi (E4) TIDAK dihitung. */
+const E_S = 200000;
+function cekParam(){
+  const L = parseFloat($('#kL').value);
+  if(!(L>0)) return null;
+  const [fy,fu] = $('#kMutu').value.split(',').map(Number);
+  const K = parseFloat($('#kK').value)>0 ? parseFloat($('#kK').value) : 1;
+  const U = Math.min(1, parseFloat($('#kU').value)>0 ? parseFloat($('#kU').value) : 1);
+  const Pu = parseFloat($('#kPu').value);
+  return {L, K, fy, fu, U, Pu: Pu>0?Pu:null, mode:S.mode, lim: S.mode==='tarik'?300:200, only:$('#kOnly').checked};
+}
+function cekItem(it, P){
+  const r = it._rmin, A = it.A;                       // cm, cm²
+  const KL = (P.mode==='tarik'?1:P.K)*P.L*100;         // cm (tarik: L/r, tanpa K)
+  const lam = KL/r;
+  let phiPn;
+  if(P.mode==='tarik'){
+    phiPn = Math.min(0.9*P.fy*A, 0.75*P.fu*P.U*A)/10;  // MPa·cm² /10 = kN
+  } else {
+    const Fe = Math.PI**2*E_S/(lam*lam);
+    const Fcr = P.fy/Fe <= 2.25 ? Math.pow(0.658, P.fy/Fe)*P.fy : 0.877*Fe;
+    phiPn = 0.9*Fcr*A/10;
+  }
+  it._lam = lam;
+  it._Lmax = P.lim*r/(P.mode==='tarik'?1:P.K)/100;     // m
+  it._phiPn = phiPn;
+  it._ratio = P.Pu ? P.Pu/phiPn : undefined;
+  it._lamOK = lam <= P.lim;
+  it._ok = it._lamOK && (P.Pu ? phiPn >= P.Pu : true);
+  it._cek = it._ok ? 1 : 0;
+}
 
 function run(){
   const q = $('#q').value;
   const {texts, nums, inches} = parseQuery(q);
   const wmin = parseFloat($('#wmin').value), wmax = parseFloat($('#wmax').value);
   const reqs = reqFields.map(([id,k])=>[k,parseFloat($('#'+id).value)]).filter(([k,v])=>!isNaN(v));
+  const P = cekParam();
+  if(P) ITEMS.forEach(it=>cekItem(it,P));
+  const cekFilter = P && (P.only || P.Pu);
+  if(cekFilter) reqs.push(['_cek',1]);   // agar diurutkan dari yang teringan
 
   const base = ITEMS.filter(it=>{
+    if(cekFilter && !it._ok) return false;
     if(S.types.size && !S.types.has(it.tipe)) return false;
     if(!isNaN(wmin) && it.W < wmin) return false;
     if(!isNaN(wmax) && it.W > wmax) return false;
@@ -438,10 +506,25 @@ function run(){
     res.sort((a,b)=> (b._score-a._score) || (TYPE_ORDER.indexOf(a.tipe)-TYPE_ORDER.indexOf(b.tipe)) || (a.W-b.W));
   }
 
-  render(res, {approx, reqs, key, dir});
+  $('#lblPu').textContent = S.mode==='tarik' ? 'Tu perlu' : 'Pu perlu';
+  $('#rowU').style.display = S.mode==='tarik' ? '' : 'none';
+  $('#kHint').innerHTML = !P ? 'Isi bentang untuk menampilkan kolom KL/r, L maks dan kapasitas di tabel.' :
+    (S.mode==='tarik'
+      ? `Batas L/r ≤ 300 (D1). φTn = min(0,9·fy·Ag ; 0,75·fu·U·Ag), An = Ag (lubang baut belum dikurangi).`
+      : `Batas KL/r ≤ 200 (E2). φPn tekuk lentur (E3) dengan r minimum. Tekuk lokal elemen langsing (E7) dan tekuk torsi (E4) belum dihitung — siku tunggal, CNP & profil T perlu dicek terpisah.`) +
+    ' Hijau = memenuhi, oranye = tidak.';
+  render(res, {approx, reqs, key, dir, P});
   updateChips(texts, nums);
   history.replaceState(null,'', q ? '#q='+encodeURIComponent(q) : location.pathname);
   return res;
+}
+
+function cekTDs(it, P){
+  const c = ok => ok ? 'ck-ok' : 'ck-ng';
+  let h = `<td class="${c(it._lamOK)}" title="${P.mode==='tarik'?'L/r':'KL/r'} = ${nf(it._lam,4)} (batas ${P.lim}, r = rmin ${nf(it._rmin)} cm)">${nf(it._lam,3)}</td>`+
+          `<td class="${c(P.L<=it._Lmax)}">${nf(it._Lmax,3)}</td><td>${nf(it._phiPn,4)}</td>`;
+  if(P.Pu) h += `<td class="${c(it._ratio<=1)}">${nf(it._ratio,3)}</td>`;
+  return h;
 }
 
 function naturalCmp(a,b){ return a.localeCompare(b,'id',{numeric:true,sensitivity:'base'}); }
@@ -449,15 +532,17 @@ function naturalCmp(a,b){ return a.localeCompare(b,'id',{numeric:true,sensitivit
 let LAST = [];
 function render(res, ctx){
   LAST = res;
-  $('#thead').innerHTML = COLS.map(c=>`<th data-k="${c.k}" class="${ctx.key===c.k?'sorted':''}">${c.h}${ctx.key===c.k?(ctx.dir>0?' ↑':' ↓'):''}<span class="u">${c.u||'&nbsp;'}</span></th>`).join('');
+  const cols = ctx.P ? [...COLS.slice(0,4), ...(ctx.P.Pu ? COLS_CEK : COLS_CEK.slice(0,3)), ...COLS.slice(4)] : COLS;
+  if(ctx.P){ COLS_CEK[2].h = ctx.P.mode==='tarik' ? 'φTn' : 'φPn'; COLS_CEK[3].u = ctx.P.mode==='tarik' ? 'Tu/φTn' : 'Pu/φPn'; }
+  $('#thead').innerHTML = cols.map(c=>`<th data-k="${c.k}" class="${ctx.key===c.k?'sorted':''}">${c.h}${ctx.key===c.k?(ctx.dir>0?' ↑':' ↓'):''}<span class="u">${c.u||'&nbsp;'}</span></th>`).join('');
   const lightest = ctx.reqs.length && res.length ? res.reduce((m,x)=>x.W<m.W?x:m, res[0]) : null;
   const MAX = 600;
   $('#tbody').innerHTML = res.slice(0,MAX).map(it=>`<tr data-id="${it.id}" class="${S.sel===it.id?'sel':''}">
     <td>${esc(it.nama)}${it===lightest?'<span class="best">teringan</span>':''}</td>
     <td><span class="tag">${esc(META.tipe[it.tipe].label.split(' (')[0])}</span></td>
-    <td>${nf(it.W)}</td><td>${nf(it.W*S.len)}</td><td>${nf(it.A)}</td>
+    <td>${nf(it.W)}</td><td>${nf(it.W*S.len)}</td>${ctx.P ? cekTDs(it, ctx.P) : ''}<td>${nf(it.A)}</td>
     <td>${nf(it.Ix)}</td><td>${nf(it.Iy)}</td><td>${nf(it.Sx)}</td><td>${nf(it.Sy)}</td><td>${nf(it.Zx)}</td>
-    <td>${nf(it.rx)}</td><td>${nf(it.ry)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" class="empty">Tidak ada profil yang cocok. Coba kurangi kata kunci atau filter.</td></tr>`;
+    <td>${nf(it.rx)}</td><td>${nf(it.ry)}</td></tr>`).join('') || `<tr><td colspan="${cols.length}" class="empty">Tidak ada profil yang cocok. Coba kurangi kata kunci atau filter.</td></tr>`;
   $('#count').innerHTML = `${res.length} profil <small>dari ${ITEMS.length}</small>`;
   const qv = $('#q').value.toLowerCase();
   const rebar = /(^|\s)(d|p)\s?\d{1,2}(\s|$)|tulangan|besi beton|ulir|polos|sengkang|begel|wiremesh|bjts|bjtp/.test(qv);
@@ -583,11 +668,14 @@ function buildRefs(){
 /* ------------------------------------------------------------ CSV */
 function downloadCSV(){
   const keys = ['nama','tipe','W','A','Ix','Iy','Sx','Sy','Zx','Zy','rx','ry','cx','cy','J','Cw','Iu','Iv','rv'];
-  const rows = [keys.concat(['dimensi','standar']).join(';')];
+  const P = cekParam();
+  const ck = P ? ['KL/r','L maks (m)', P.mode==='tarik'?'phiTn (kN)':'phiPn (kN)', 'status'] : [];
+  const rows = [keys.concat(['dimensi','standar'],ck).join(';')];
   for(const it of LAST){
     const t = META.tipe[it.tipe];
     rows.push(keys.map(k=>k==='nama'||k==='tipe'?it[k]:(it[k]===undefined?'':nf(it[k],5))).join(';') + ';' +
-      Object.entries(it.dims).map(([k,v])=>k+'='+dimf(v)).join(' ') + ';' + t.std.map(s=>META.standar[s].kode).join(', '));
+      Object.entries(it.dims).map(([k,v])=>k+'='+dimf(v)).join(' ') + ';' + t.std.map(s=>META.standar[s].kode).join(', ') +
+      (P ? ';'+[nf(it._lam,4),nf(it._Lmax,4),nf(it._phiPn,4),it._ok?'OK':'TIDAK'].join(';') : ''));
   }
   const blob = new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'profil_baja.csv'; a.click();
@@ -712,6 +800,11 @@ $('#q').addEventListener('input', run);
 $('#q').addEventListener('keydown', e=>{ if(e.key==='Enter' && LAST[0]) showDetail(LAST[0].id); });
 ['#wmin','#wmax',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).addEventListener('input',run));
 $('#sort').addEventListener('change',()=>{S.sortKey=null; run();});
+['#kL','#kK','#kMutu','#kU','#kPu','#kOnly'].forEach(s=>{ $(s).addEventListener('input',run); $(s).addEventListener('change',run); });
+$('#mode').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.mode=b.dataset.m; document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b)); run();
+});
 $('#len').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   S.len=+b.dataset.l; document.querySelectorAll('#len button').forEach(x=>x.classList.toggle('on',x===b));
@@ -725,7 +818,7 @@ $('#thead').addEventListener('click',e=>{
 });
 $('#tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-id]'); if(tr) showDetail(+tr.dataset.id); });
 $('#reset').addEventListener('click',()=>{
-  $('#q').value=''; ['#wmin','#wmax',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).value='');
+  $('#q').value=''; ['#wmin','#wmax','#kL','#kPu',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).value=''); $('#kOnly').checked=false;
   $('#sort').value='rel'; S.types.clear(); S.sortKey=null; run();
 });
 $('#csv').addEventListener('click',downloadCSV);
