@@ -11,7 +11,8 @@ Tabel mendapat kolom **KL/r**, **L maks** (bentang terpanjang yang masih memenuh
 kelangsingan) dan **φTn/φPn**; isi Tu/Pu perlu untuk menampilkan rasio dan menyaring profil
 yang kuat, diurutkan dari yang teringan.
 
-- r = r minimum (rv untuk siku). Batas L/r ≤ 300 (tarik, D1) dan KL/r ≤ 200 (tekan, E2).
+- r = r minimum (rv untuk siku). Batas KL/r default 200 dan bisa diubah (SNI 1729 D1 mengizinkan L/r ≤ 300 untuk batang tarik).
+  Nilai yang melebihi batas atau tidak kuat ditulis **merah**.
 - Tarik: φTn = min(0,9·fy·Ag ; 0,75·fu·U·Ag); lubang baut belum dikurangi (An = Ag).
 - Tekan: tekuk lentur pasal E3. Tekuk lokal elemen langsing (E7) dan tekuk torsi /
   lentur-torsi (E4) belum dihitung, jadi siku tunggal, CNP dan profil T perlu dicek terpisah.

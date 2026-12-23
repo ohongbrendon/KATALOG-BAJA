@@ -7,14 +7,14 @@
 <style>
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --ink:#16202b; --muted:#5d6b7a; --line:#dfe4ea; --soft:#eef2f6;
-  --accent:#1f5f99; --accent-ink:#ffffff; --accent-soft:#e3eef8; --ok:#1d7a4f; --warn:#a15c00;
+  --accent:#1f5f99; --accent-ink:#ffffff; --accent-soft:#e3eef8; --ok:#1d7a4f; --warn:#a15c00; --bad:#c62828;
   --steel:#8a9bad; --steel-dark:#4b5d70; --sel:#fff6dc;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#0f141a; --panel:#161d25; --ink:#e3e9ef; --muted:#93a1b0; --line:#2a3440; --soft:#1c2530;
-    --accent:#5aa2e0; --accent-ink:#0b1520; --accent-soft:#1a2d40; --ok:#4cc38a; --warn:#e0a24a;
+    --accent:#5aa2e0; --accent-ink:#0b1520; --accent-soft:#1a2d40; --ok:#4cc38a; --warn:#e0a24a; --bad:#ff6b6b;
     --steel:#6d8197; --steel-dark:#a9b8c8; --sel:#2b2a1d; }
 }
 *{box-sizing:border-box}
@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 .results tbody tr.sel{background:var(--sel)}
 .tag{display:inline-block;font:11px var(--sans);padding:1px 7px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
 .results td.ck-ok{color:var(--ok);font-weight:600}
-.results td.ck-ng{color:var(--warn);font-weight:600}
+.results td.ck-ng{color:var(--bad);font-weight:700}
 .req select.f-in{min-width:0}
 #cek .req{grid-template-columns:78px 1fr}
 .best{color:var(--ok);font-size:11px;font-family:var(--sans);margin-left:6px;font-weight:600}
@@ -194,6 +194,7 @@ table.mat tr.rowsel td{background:var(--sel)}
       <h3>Cek batang (SNI 1729:2020)</h3>
       <div class="seg" id="mode" style="margin-bottom:6px"><button data-m="tarik" class="on">Tarik</button><button data-m="tekan">Tekan</button></div>
       <div class="req"><span>Bentang L</span><input class="f-in" id="kL" type="number" min="0" step="any" placeholder="m"></div>
+      <div class="req"><span>Batas KL/r</span><input class="f-in" id="kLim" type="number" min="0" step="any" value="200"></div>
       <div class="req"><span>K</span><input class="f-in" id="kK" type="number" min="0" step="any" value="1"></div>
       <div class="req"><span>Mutu</span><select class="f-in" id="kMutu">
         <option value="240,370">BJ 37 (fy 240)</option>
@@ -434,7 +435,8 @@ function cekParam(){
   const K = parseFloat($('#kK').value)>0 ? parseFloat($('#kK').value) : 1;
   const U = Math.min(1, parseFloat($('#kU').value)>0 ? parseFloat($('#kU').value) : 1);
   const Pu = parseFloat($('#kPu').value);
-  return {L, K, fy, fu, U, Pu: Pu>0?Pu:null, mode:S.mode, lim: S.mode==='tarik'?300:200, only:$('#kOnly').checked};
+  const lim = parseFloat($('#kLim').value)>0 ? parseFloat($('#kLim').value) : 200;
+  return {L, K, fy, fu, U, Pu: Pu>0?Pu:null, mode:S.mode, lim, only:$('#kOnly').checked};
 }
 function cekItem(it, P){
   const r = it._rmin, A = it.A;                       // cm, cm²
@@ -510,9 +512,9 @@ function run(){
   $('#rowU').style.display = S.mode==='tarik' ? '' : 'none';
   $('#kHint').innerHTML = !P ? 'Isi bentang untuk menampilkan kolom KL/r, L maks dan kapasitas di tabel.' :
     (S.mode==='tarik'
-      ? `Batas L/r ≤ 300 (D1). φTn = min(0,9·fy·Ag ; 0,75·fu·U·Ag), An = Ag (lubang baut belum dikurangi).`
-      : `Batas KL/r ≤ 200 (E2). φPn tekuk lentur (E3) dengan r minimum. Tekuk lokal elemen langsing (E7) dan tekuk torsi (E4) belum dihitung — siku tunggal, CNP & profil T perlu dicek terpisah.`) +
-    ' Hijau = memenuhi, oranye = tidak.';
+      ? `Batas L/r ≤ ${P.lim} (D1 menganjurkan 300). φTn = min(0,9·fy·Ag ; 0,75·fu·U·Ag), An = Ag (lubang baut belum dikurangi).`
+      : `Batas KL/r ≤ ${P.lim} (E2). φPn tekuk lentur (E3) dengan r minimum. Tekuk lokal elemen langsing (E7) dan tekuk torsi (E4) belum dihitung — siku tunggal, CNP & profil T perlu dicek terpisah.`) +
+    ' Hijau = memenuhi, merah = melebihi batas / tidak kuat.';
   render(res, {approx, reqs, key, dir, P});
   updateChips(texts, nums);
   history.replaceState(null,'', q ? '#q='+encodeURIComponent(q) : location.pathname);
@@ -800,7 +802,7 @@ $('#q').addEventListener('input', run);
 $('#q').addEventListener('keydown', e=>{ if(e.key==='Enter' && LAST[0]) showDetail(LAST[0].id); });
 ['#wmin','#wmax',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).addEventListener('input',run));
 $('#sort').addEventListener('change',()=>{S.sortKey=null; run();});
-['#kL','#kK','#kMutu','#kU','#kPu','#kOnly'].forEach(s=>{ $(s).addEventListener('input',run); $(s).addEventListener('change',run); });
+['#kL','#kK','#kLim','#kMutu','#kU','#kPu','#kOnly'].forEach(s=>{ $(s).addEventListener('input',run); $(s).addEventListener('change',run); });
 $('#mode').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   S.mode=b.dataset.m; document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b)); run();
