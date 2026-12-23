@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog Profil Baja Indonesia</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#16202b; --muted:#5d6b7a; --line:#dfe4ea; --soft:#eef2f6;
+  --accent:#1f5f99; --accent-ink:#ffffff; --accent-soft:#e3eef8; --ok:#1d7a4f; --warn:#a15c00;
+  --steel:#8a9bad; --steel-dark:#4b5d70; --sel:#fff6dc;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f141a; --panel:#161d25; --ink:#e3e9ef; --muted:#93a1b0; --line:#2a3440; --soft:#1c2530;
+    --accent:#5aa2e0; --accent-ink:#0b1520; --accent-soft:#1a2d40; --ok:#4cc38a; --warn:#e0a24a;
+    --steel:#6d8197; --steel-dark:#a9b8c8; --sel:#2b2a1d; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{max-width:1500px;margin:0 auto;padding:14px 20px 10px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;min-width:210px}
+.brand b{font-size:17px;letter-spacing:.2px}
+.brand span{color:var(--muted);font-size:12px}
+.search{flex:1;min-width:280px;position:relative}
+.search input{width:100%;font-size:16px;padding:11px 14px 11px 40px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);outline:none}
+.search input:focus{border-color:var(--accent);background:var(--panel)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.chips{max-width:1500px;margin:0 auto;padding:0 20px 12px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;user-select:none}
+.chip small{color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.on small{color:inherit;opacity:.8}
+main{max-width:1500px;margin:0 auto;padding:14px 20px 40px;display:grid;grid-template-columns:250px minmax(0,1fr) 420px;gap:16px;align-items:start}
+aside.filters,section.results,aside.detail{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+aside.filters{padding:14px;position:sticky;top:132px}
+aside.filters h3,aside.detail h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600}
+.fg{margin-bottom:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:6px 0 2px}
+.f-in{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:13px var(--sans)}
+.req{display:grid;grid-template-columns:58px 1fr;gap:6px;align-items:center;margin-bottom:5px}
+.req span{font:12px var(--mono);color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);padding:6px;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+section.results{overflow:hidden}
+.rhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.rhead .count{font-weight:600}
+.rhead .count small{font-weight:400;color:var(--muted)}
+.banner{padding:8px 14px;background:var(--accent-soft);border-bottom:1px solid var(--line);font-size:13px}
+.tablewrap{overflow:auto;max-height:calc(100vh - 210px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+.results thead th{position:sticky;top:0;background:var(--soft);text-align:right;font-weight:600;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+.results thead th:first-child,thead th:nth-child(2){text-align:left}
+.results thead th .u{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.results thead th.sorted{color:var(--accent)}
+.results tbody td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.results tbody td:first-child{text-align:left;font-family:var(--sans);font-weight:600}
+.results tbody td:nth-child(2){text-align:left;font-family:var(--sans);color:var(--muted)}
+.results tbody tr{cursor:pointer}
+.results tbody tr:hover{background:var(--soft)}
+.results tbody tr.sel{background:var(--sel)}
+.tag{display:inline-block;font:11px var(--sans);padding:1px 7px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.best{color:var(--ok);font-size:11px;font-family:var(--sans);margin-left:6px;font-weight:600}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+aside.detail{position:sticky;top:132px;max-height:calc(100vh - 150px);overflow:auto}
+.dhead{padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.dhead h2{margin:0;font-size:19px}
+.dhead .sub{color:var(--muted);font-size:13px}
+.dbody{padding:12px 16px 16px}
+.draw{background:var(--soft);border-radius:10px;display:flex;justify-content:center;padding:8px;margin-bottom:12px}
+.draw svg{width:100%;height:230px}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:0 10px;font-size:13px;margin-bottom:14px}
+.kv div{padding:4px 0;border-bottom:1px dashed var(--line)}
+.kv .k{color:var(--muted)}
+.kv .k b{color:var(--ink);font-family:var(--mono);font-weight:600;margin-right:6px}
+.kv .v{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+.kv .un{color:var(--muted);font-size:12px}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.big div{background:var(--soft);border-radius:9px;padding:8px 10px}
+.big small{display:block;color:var(--muted);font-size:11px}
+.big b{font:600 17px var(--mono)}
+.refs{font-size:13px}
+.refs li{margin:0 0 6px}
+.refs ul{padding-left:18px;margin:4px 0 12px}
+.note{font-size:12px;color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:8px;padding:7px 10px;margin-bottom:12px}
+.ph{color:var(--muted);padding:40px 20px;text-align:center}
+footer{max-width:1500px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12px}
+details.refall{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px;color:var(--ink);font-size:13px}
+details.refall summary{cursor:pointer;font-weight:600}
+details.refall table td,details.refall table th{text-align:left;font-family:var(--sans);white-space:normal;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+details.refall table th{position:static;cursor:default}
+.close{display:none}
+@media (max-width:1200px){
+  main{grid-template-columns:220px minmax(0,1fr)}
+  aside.detail{position:fixed;right:0;top:0;bottom:0;width:min(440px,100%);max-height:none;border-radius:0;z-index:40;box-shadow:-8px 0 30px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .18s}
+  aside.detail.open{transform:none}
+  .close{display:inline-block;float:right}
+}
+@media (max-width:780px){
+  main{grid-template-columns:1fr}
+  aside.filters{position:static}
+  .tablewrap{max-height:none}
+}
+
+/* ---------------- tab & halaman tulangan */
+.tabs{display:flex;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:7px;cursor:pointer;font:600 13px var(--sans)}
+.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body.tul .search, body.tul .chips, body.tul #pg-baja, body.tul footer{display:none}
+body:not(.tul) #pg-tul{display:none}
+#pg-tul{max-width:1500px;margin:0 auto;padding:14px 20px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.card > .ch{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}
+.card > .ch h2{margin:0;font-size:15px;flex:1 1 260px}
+.card > .ch h2 small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.card > .cb{padding:12px 16px}
+.ctl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.ctl input,.ctl select{width:78px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.ctl input.wide{width:210px}
+.params{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:16px;align-items:start}
+.tgrid .card{margin-bottom:0}
+.mwrap{overflow:auto;max-height:560px}
+table.mat{border-collapse:collapse;width:100%;font-size:13px}
+table.mat th{position:sticky;top:0;background:var(--soft);padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-weight:600;white-space:nowrap;cursor:default}
+table.mat thead tr:nth-child(2) th{top:31px}
+table.mat th.g{text-align:center;border-left:1px solid var(--line)}
+table.mat td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.mat td.rh,table.mat th.rh{text-align:left;position:sticky;left:0;background:var(--soft);font-weight:600;z-index:1}
+table.mat thead th.rh{z-index:2}
+table.mat td.gl{border-left:1px solid var(--line)}
+table.mat td.ok{background:color-mix(in srgb,var(--ok) 13%,transparent)}
+table.mat td.min{background:color-mix(in srgb,var(--ok) 32%,transparent);font-weight:700;outline:1.5px solid var(--ok);outline-offset:-2px}
+table.mat td.bad{color:var(--warn)}
+table.mat tr.rowsel td{background:var(--sel)}
+.sum{margin:10px 0 0;font-size:13px}
+.sum table{border-collapse:collapse;width:100%}
+.sum td,.sum th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.sum td:first-child,.sum th:first-child{text-align:left}
+.sum th{color:var(--muted);font-weight:600;font-size:12px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.y{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.n{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.calc{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;background:var(--soft);border-radius:9px;padding:10px 12px;margin-top:12px}
+.calc b.res{font:700 18px var(--mono);color:var(--accent)}
+.warnline{font-size:12px;color:var(--warn);margin-top:6px}
+.formula{font:12px var(--mono);color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><b>Katalog Profil Baja</b><span>Dimensi standar SNI/JIS · properti penampang · referensi vendor</span></div>
+    <div class="tabs" id="tabs"><button data-p="baja" class="on">Profil Baja</button><button data-p="tul">Tulangan Beton</button></div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder='Cari: WF 300x150 · H 200 · siku 50x5 · UNP 150 · C 125x50x20x2.3 · pipa 4" sch40 · hollow 100x50'>
+      <kbd>/</kbd>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main id="pg-baja">
+  <aside class="filters">
+    <div class="fg">
+      <h3>Berat (kg/m)</h3>
+      <div class="row2"><input class="f-in" id="wmin" type="number" min="0" step="any" placeholder="min"><input class="f-in" id="wmax" type="number" min="0" step="any" placeholder="maks"></div>
+    </div>
+    <div class="fg">
+      <h3>Syarat minimum</h3>
+      <div class="req"><span>Ix ≥</span><input class="f-in" id="rIx" type="number" min="0" step="any" placeholder="cm⁴"></div>
+      <div class="req"><span>Iy ≥</span><input class="f-in" id="rIy" type="number" min="0" step="any" placeholder="cm⁴"></div>
+      <div class="req"><span>Sx ≥</span><input class="f-in" id="rSx" type="number" min="0" step="any" placeholder="cm³"></div>
+      <div class="req"><span>Zx ≥</span><input class="f-in" id="rZx" type="number" min="0" step="any" placeholder="cm³"></div>
+      <div class="req"><span>rmin ≥</span><input class="f-in" id="rR" type="number" min="0" step="any" placeholder="cm"></div>
+      <div class="req"><span>A ≥</span><input class="f-in" id="rA" type="number" min="0" step="any" placeholder="cm²"></div>
+      <p class="hint">Jika ada syarat, hasil diurutkan dari yang teringan — baris pertama adalah profil paling ekonomis yang memenuhi.</p>
+    </div>
+    <div class="fg">
+      <h3>Panjang batang</h3>
+      <div class="seg" id="len"><button data-l="6" class="on">6 m</button><button data-l="12">12 m</button></div>
+    </div>
+    <div class="fg">
+      <h3>Urutkan</h3>
+      <select class="f-in" id="sort">
+        <option value="rel">Relevansi</option>
+        <option value="W">Berat ↑</option>
+        <option value="-W">Berat ↓</option>
+        <option value="-Ix">Ix ↓</option>
+        <option value="-Zx">Zx ↓</option>
+        <option value="nama">Nama</option>
+      </select>
+    </div>
+    <div class="fg" style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn" id="reset">Reset</button>
+      <button class="btn" id="csv">Unduh CSV</button>
+    </div>
+  </aside>
+
+  <section class="results">
+    <div class="rhead"><div class="count" id="count"></div><div class="hint" style="margin:0">Klik baris untuk detail · klik judul kolom untuk mengurutkan</div></div>
+    <div id="banner"></div>
+    <div class="tablewrap"><table>
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+
+  <aside class="detail" id="detail"><div class="ph">Pilih profil untuk melihat gambar penampang, properti lengkap, standar, dan referensi katalog vendor.</div></aside>
+</main>
+
+<section id="pg-tul">
+  <div class="card">
+    <div class="ch"><h2>Parameter penampang<small>Dipakai untuk jumlah tulangan per lapis dan cek muat di balok</small></h2>
+      <div class="params">
+        <label class="ctl">b balok <input id="tB" type="number" value="300" min="0" step="any"> mm</label>
+        <label class="ctl">Selimut <input id="tCover" type="number" value="40" min="0" step="any"> mm</label>
+        <label class="ctl">Ø sengkang <select id="tDbs"><option>8</option><option selected>10</option><option>13</option><option>16</option></select> mm</label>
+        <label class="ctl">Jarak bersih s <input id="tS" type="number" value="40" min="0" step="any"> mm</label>
+        <label class="ctl">Agregat maks <input id="tAgg" type="number" value="20" min="0" step="any"> mm</label>
+        <label class="ctl">Panjang batang <input id="tLen" type="number" value="12" min="0" step="any"> m</label>
+      </div>
+    </div>
+    <div class="cb hint" id="tSnote" style="margin:0"></div>
+  </div>
+
+  <div class="tgrid">
+    <div class="card" id="cBerat">
+      <div class="ch"><h2>Berat &amp; luas per diameter<small>Berat nominal = ¼·π·d²·7850 kg/m³ ≈ 0,006165·d² kg/m</small></h2>
+        <button class="btn" data-copy="mBerat">Salin ke Excel</button></div>
+      <div class="cb">
+        <div class="mwrap"><table class="mat" id="mBerat"></table></div>
+        <div class="calc">
+          <b style="font-size:13px">Hitung berat:</b>
+          <label class="ctl">Ø <select id="cD"></select></label>
+          <label class="ctl">jumlah <input id="cN" type="number" value="10" min="0" step="1"> btg</label>
+          <label class="ctl">panjang <input id="cL" type="number" value="12" min="0" step="any"> m</label>
+          <span>= <b class="res" id="cRes"></b> kg</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cLong">
+      <div class="ch"><h2>Luas tulangan longitudinal As (mm²)<small>As = n · ¼·π·db²</small></h2>
+        <label class="ctl">As perlu <input id="lReq" type="number" min="0" step="any" placeholder="mm²"></label>
+        <label class="ctl">db <input id="lDias" class="wide" value="10,13,16,19,22,25,29,32"></label>
+        <label class="ctl">n maks <input id="lN" type="number" value="40" min="1" step="1"></label>
+        <button class="btn" data-copy="mLong">Salin ke Excel</button></div>
+      <div class="cb">
+        <div class="mwrap"><table class="mat" id="mLong"></table></div>
+        <div class="sum" id="lSum"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cMax">
+      <div class="ch"><h2>Jumlah tulangan maksimum per lapis<small>n = ⌊(b − 2·(selimut + Ø sengkang) + s) / (s + db)⌋</small></h2>
+        <label class="ctl">b dari <input id="mB0" type="number" value="200"> s/d <input id="mB1" type="number" value="1350"> step <input id="mBs" type="number" value="50"></label>
+        <label class="ctl">db <input id="mDias" class="wide" value="13,16,19,22,25,29,32"></label>
+        <button class="btn" data-copy="mMax">Salin ke Excel</button></div>
+      <div class="cb">
+        <div class="mwrap"><table class="mat" id="mMax"></table></div>
+        <div class="formula" id="mNote"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cSeng">
+      <div class="ch"><h2>Sengkang Av/s (mm²/mm)<small>Av/s = n kaki · ¼·π·dbs² / s</small></h2>
+        <label class="ctl">Av/s perlu <input id="sReq" type="number" min="0" step="any" placeholder="mm²/mm"></label>
+        <label class="ctl">dbs <input id="sDias" value="10,13,16"></label>
+        <label class="ctl">kaki <input id="sLegs" value="2,3,4,5,6"></label>
+        <label class="ctl">s <input id="sS" class="wide" value="100,125,150,175,200,225,250,275,300"></label>
+        <button class="btn" data-copy="mSeng">Salin ke Excel</button></div>
+      <div class="cb">
+        <div class="mwrap"><table class="mat" id="mSeng"></table></div>
+        <div class="sum" id="sSum"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cPelat">
+      <div class="ch"><h2>Tulangan pelat / dinding As per meter (mm²/m)<small>As = 1000 · ¼·π·db² / s · berat satu arah dalam kg/m²</small></h2>
+        <label class="ctl">As perlu <input id="pReq" type="number" min="0" step="any" placeholder="mm²/m"></label>
+        <label class="ctl">db <input id="pDias" value="8,10,12,13,16"></label>
+        <label class="ctl">s <input id="pS" class="wide" value="75,100,125,150,175,200,225,250,275,300"></label>
+        <button class="btn" data-copy="mPelat">Salin ke Excel</button></div>
+      <div class="cb">
+        <div class="mwrap"><table class="mat" id="mPelat"></table></div>
+        <div class="sum" id="pSum"></div>
+      </div>
+    </div>
+  </div>
+  <p class="hint" style="margin-top:14px">Sumber tabel: <b>Tabel Penulangan.xlsx</b> (luas longitudinal, sengkang, jumlah tulangan per lapis), ditambah tabel berat dan tulangan pelat.
+  Jarak bersih minimum antar tulangan sejajar menurut SNI 2847:2019 pasal 25.2.1: s ≥ maks(25 mm, db, 4/3·d<sub>agg</sub>).
+  Berat nominal dihitung dengan ρ = 7850 kg/m³. Toleransi berat dan diameter mengikuti SNI 2052:2017 (BjTP polos / BjTS sirip).
+  Besi di pasaran sering di bawah nominal ("banci"), jadi timbang contoh batang sebelum menghitung RAB.</p>
+</section>
+
+<footer>
+  <details class="refall" id="refall"><summary>Daftar standar &amp; referensi katalog vendor</summary><div id="refbody"></div></details>
+  <p>Dimensi mengikuti seri ukuran standar (SNI 9150:2023 / JIS G 3192, JIS G 3350, JIS G 3444 / SNI 0068, JIS G 3466, ASTM A53, BS 1387). Properti penampang dihitung dari geometri (termasuk jari-jari sudut &amp; kemiringan sayap) dengan ρ = 7850 kg/m³ dan telah dicocokkan dengan tabel katalog pabrik (selisih umumnya &lt; 1%). Ketersediaan ukuran, tebal aktual, dan mutu (BJ 37/41, SS400, STK400, STKR400, A53 Gr.B) wajib dikonfirmasi ke pabrik/distributor sebelum dipakai untuk desain atau pengadaan.</p>
+</footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+const META = DATA.meta, ITEMS = DATA.items;
+const $ = s => document.querySelector(s);
+
+/* ------------------------------------------------------------ format angka (desimal koma, tanpa pemisah ribuan) */
+function nf(v, sig=4){
+  if(v===undefined||v===null||v==='') return '–';
+  if(Math.abs(v)>=1000) return Math.round(v).toString();
+  let s = Number(v).toPrecision(sig);
+  if(s.includes('e')) s = Number(s).toString();
+  if(s.includes('.')) s = s.replace(/0+$/,'').replace(/\.$/,'');
+  return s.replace('.',',');
+}
+const dimf = v => String(v).replace('.',',');
+
+/* ------------------------------------------------------------ indeks pencarian */
+const TYPE_ORDER = ['WF','H','I','T','UNP','CNP','L','LU','PIPA','HOLLOW'];
+for(const it of ITEMS){
+  const t = META.tipe[it.tipe];
+  const vend = t.vendor.map(v=>META.vendor[v].nama.split(' —')[0].replace(/\b(pt|tbk|persero|dan|the|of|grup|lokal|merek|jv)\b/gi,' ')).join(' ');
+  it._hay = (t.alias+' '+t.label+' '+it.nama+' '+(it.kelompok||'')+' '+(it.alias||'')+' '+vend).toLowerCase()
+            .replace(/[()\/,]/g,' ').split(/\s+/).filter(Boolean);
+  it._rmin = Math.min(it.rx, it.ry, it.rv||Infinity);
+}
+
+function parseQuery(q){
+  q = q.toLowerCase().trim();
+  q = q.replace(/(\d),(\d)/g,'$1.$2').replace(/[×*]/g,'x').replace(/[ø⌀]/g,' ');
+  // pecahan inci: 1-1/2, 1 1/2, 1/2
+  q = q.replace(/(\d+)[- ](\d)\/(\d)/g,(m,a,b,c)=>' '+(+a + b/c)+' ');
+  q = q.replace(/(^|[^\d.])(\d)\/(\d)/g,(m,p,b,c)=>p+' '+(b/c)+' ');
+  const inches=[];
+  q = q.replace(/(\d*\.?\d+)\s*(?:"|”|″|''|inch\b|inci\b|in\b)/g,(m,n)=>{ inches.push(parseFloat(n)); return ' '; });
+  q = q.replace(/\b(inch|inci)\b/g,' ');
+  const texts=[], nums=[];
+  for(let tok of q.split(/[\s;]+/)){
+    if(!tok) continue;
+    if(/^(dn\d+|\d+a|sch\d+|stk\d+|stkr\d+|bs1387|sni\d+|a53)$/.test(tok)){ texts.push(tok); continue; }
+    tok = tok.replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2');
+    for(const p of tok.split(/[\sx]+/)){
+      if(!p) continue;
+      if(/^\d*\.?\d+$/.test(p)) nums.push(parseFloat(p));
+      else if(p!=='-') texts.push(p);
+    }
+  }
+  return {texts, nums, inches};
+}
+
+function textMatch(it, tok){
+  if(tok.length<=2) return it._hay.includes(tok);
+  return it._hay.some(w=>w.startsWith(tok));
+}
+const eq = (a,b)=>Math.abs(a-b) < 1e-6*Math.max(1,Math.abs(b)) + 1e-9;
+
+function numScore(it, nums){
+  if(!nums.length) return 1;
+  const d = it.nums;
+  if(nums.every((n,i)=>i<d.length && eq(d[i],n))) return 3;        // urutan persis dari awal
+  let j=0; for(const x of d){ if(j<nums.length && eq(x,nums[j])) j++; }
+  if(j===nums.length) return 2;                                      // berurutan
+  const pool=[...d];
+  for(const n of nums){ const k=pool.findIndex(x=>eq(x,n)); if(k<0) return 0; pool.splice(k,1); }
+  return 1;                                                          // ada semua
+}
+
+/* ------------------------------------------------------------ state */
+const S = {types:new Set(), len:6, sortKey:null, sortDir:1, sel:null};
+const reqFields = [['rIx','Ix'],['rIy','Iy'],['rSx','Sx'],['rZx','Zx'],['rR','_rmin'],['rA','A']];
+
+const COLS = [
+  {k:'nama', h:'Profil', u:''},
+  {k:'tipe', h:'Jenis', u:''},
+  {k:'W', h:'Berat', u:'kg/m'},
+  {k:'_btg', h:'Per batang', u:'kg'},
+  {k:'A', h:'A', u:'cm²'},
+  {k:'Ix', h:'Ix', u:'cm⁴'},
+  {k:'Iy', h:'Iy', u:'cm⁴'},
+  {k:'Sx', h:'Sx', u:'cm³'},
+  {k:'Sy', h:'Sy', u:'cm³'},
+  {k:'Zx', h:'Zx', u:'cm³'},
+  {k:'rx', h:'rx', u:'cm'},
+  {k:'ry', h:'ry', u:'cm'},
+];
+
+function run(){
+  const q = $('#q').value;
+  const {texts, nums, inches} = parseQuery(q);
+  const wmin = parseFloat($('#wmin').value), wmax = parseFloat($('#wmax').value);
+  const reqs = reqFields.map(([id,k])=>[k,parseFloat($('#'+id).value)]).filter(([k,v])=>!isNaN(v));
+
+  const base = ITEMS.filter(it=>{
+    if(S.types.size && !S.types.has(it.tipe)) return false;
+    if(!isNaN(wmin) && it.W < wmin) return false;
+    if(!isNaN(wmax) && it.W > wmax) return false;
+    for(const [k,v] of reqs) if(!(it[k] >= v)) return false;
+    if(inches.length && !inches.some(n=>it.inch!==undefined && eq(it.inch,n))) return false;
+    return texts.every(t=>textMatch(it,t));
+  });
+
+  let res = [], approx = false;
+  for(const it of base){ const s = numScore(it, nums); if(s){ it._score=s; res.push(it);} }
+  if(!res.length && nums.length && base.length){
+    // tidak ada yang persis -> tampilkan profil terdekat
+    approx = true;
+    for(const it of base){
+      let d=0; nums.forEach((n,i)=>{ const x = it.nums[i]; d += (x===undefined)?3:Math.abs(Math.log(x/n)); });
+      it._score = -d;
+    }
+    res = [...base].sort((a,b)=>b._score-a._score).slice(0,20);
+  }
+
+  const sortSel = $('#sort').value;
+  let key = S.sortKey, dir = S.sortDir;
+  if(!key){
+    if(sortSel==='rel'){ key = reqs.length ? 'W' : null; dir = 1; }
+    else if(sortSel==='nama'){ key='nama'; dir=1; }
+    else { key = sortSel.replace('-',''); dir = sortSel.startsWith('-')?-1:1; }
+  }
+  if(key){
+    res.sort((a,b)=>{
+      const va = key==='_btg'?a.W:a[key], vb = key==='_btg'?b.W:b[key];
+      if(key==='nama'||key==='tipe') return dir*naturalCmp(String(va),String(vb));
+      return dir*((va??-Infinity)-(vb??-Infinity));
+    });
+  } else if(!approx){
+    res.sort((a,b)=> (b._score-a._score) || (TYPE_ORDER.indexOf(a.tipe)-TYPE_ORDER.indexOf(b.tipe)) || (a.W-b.W));
+  }
+
+  render(res, {approx, reqs, key, dir});
+  updateChips(texts, nums);
+  history.replaceState(null,'', q ? '#q='+encodeURIComponent(q) : location.pathname);
+  return res;
+}
+
+function naturalCmp(a,b){ return a.localeCompare(b,'id',{numeric:true,sensitivity:'base'}); }
+
+let LAST = [];
+function render(res, ctx){
+  LAST = res;
+  $('#thead').innerHTML = COLS.map(c=>`<th data-k="${c.k}" class="${ctx.key===c.k?'sorted':''}">${c.h}${ctx.key===c.k?(ctx.dir>0?' ↑':' ↓'):''}<span class="u">${c.u||'&nbsp;'}</span></th>`).join('');
+  const lightest = ctx.reqs.length && res.length ? res.reduce((m,x)=>x.W<m.W?x:m, res[0]) : null;
+  const MAX = 600;
+  $('#tbody').innerHTML = res.slice(0,MAX).map(it=>`<tr data-id="${it.id}" class="${S.sel===it.id?'sel':''}">
+    <td>${esc(it.nama)}${it===lightest?'<span class="best">teringan</span>':''}</td>
+    <td><span class="tag">${esc(META.tipe[it.tipe].label.split(' (')[0])}</span></td>
+    <td>${nf(it.W)}</td><td>${nf(it.W*S.len)}</td><td>${nf(it.A)}</td>
+    <td>${nf(it.Ix)}</td><td>${nf(it.Iy)}</td><td>${nf(it.Sx)}</td><td>${nf(it.Sy)}</td><td>${nf(it.Zx)}</td>
+    <td>${nf(it.rx)}</td><td>${nf(it.ry)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" class="empty">Tidak ada profil yang cocok. Coba kurangi kata kunci atau filter.</td></tr>`;
+  $('#count').innerHTML = `${res.length} profil <small>dari ${ITEMS.length}</small>`;
+  const qv = $('#q').value.toLowerCase();
+  const rebar = /(^|\s)(d|p)\s?\d{1,2}(\s|$)|tulangan|besi beton|ulir|polos|sengkang|begel|wiremesh|bjts|bjtp/.test(qv);
+  $('#banner').innerHTML = (rebar ? `<div class="banner">Mencari besi beton? Tabel berat per diameter, luas tulangan, sengkang dan jumlah per lapis ada di tab <a href="#tul" data-goto-tul>Tulangan Beton →</a></div>` : '') +
+    (ctx.approx ? `<div class="banner">Tidak ada ukuran yang persis sama — ditampilkan <b>profil terdekat</b>.</div>` : '');
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ------------------------------------------------------------ chips jenis profil */
+function buildChips(){
+  const cnt = {}; ITEMS.forEach(i=>cnt[i.tipe]=(cnt[i.tipe]||0)+1);
+  $('#chips').innerHTML = `<span class="chip" data-t="">Semua<small>${ITEMS.length}</small></span>` +
+    TYPE_ORDER.map(t=>`<span class="chip" data-t="${t}">${META.tipe[t].label}<small>${cnt[t]||0}</small></span>`).join('');
+}
+function updateChips(){
+  document.querySelectorAll('.chip').forEach(c=>{
+    const t=c.dataset.t; c.classList.toggle('on', t ? S.types.has(t) : S.types.size===0);
+  });
+}
+
+/* ------------------------------------------------------------ detail */
+const PROPS = [
+  ['W','Berat','kg/m','Massa per meter (ρ = 7850 kg/m³)'],
+  ['A','A','cm²','Luas penampang'],
+  ['Ix','Ix','cm⁴','Momen inersia sumbu kuat'],
+  ['Iy','Iy','cm⁴','Momen inersia sumbu lemah'],
+  ['Sx','Sx','cm³','Modulus elastis (serat terjauh)'],
+  ['Sy','Sy','cm³','Modulus elastis (serat terjauh)'],
+  ['Zx','Zx','cm³','Modulus plastis'],
+  ['Zy','Zy','cm³','Modulus plastis'],
+  ['rx','rx','cm','Jari-jari girasi'],
+  ['ry','ry','cm','Jari-jari girasi'],
+  ['Iu','Iu','cm⁴','Momen inersia sumbu utama maks.'],
+  ['Iv','Iv','cm⁴','Momen inersia sumbu utama min.'],
+  ['ru','ru','cm','Jari-jari girasi sumbu u'],
+  ['rv','rv','cm','Jari-jari girasi sumbu v (minimum)'],
+  ['alpha','α','°','Sudut sumbu utama'],
+  ['cx','cx','cm','Letak titik berat arah x'],
+  ['cy','cy','cm','Letak titik berat arah y'],
+  ['J','J','cm⁴','Konstanta torsi (St. Venant)'],
+  ['Cw','Cw','cm⁶','Konstanta warping'],
+];
+const DIMLBL = {H:'Tinggi H',B:'Lebar B',tw:'Tebal badan tw',tf:'Tebal sayap tf',r:'Jari-jari r',r1:'Jari-jari r1',r2:'Jari-jari r2',
+  a:'Kaki a',b:'Kaki b',t:'Tebal t',C:'Bibir C',D:'Diameter luar D',d:'Tinggi d',ro:'Jari-jari sudut luar'};
+
+function showDetail(id){
+  const it = ITEMS.find(x=>x.id===id); if(!it) return;
+  S.sel = id;
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.id===id));
+  const t = META.tipe[it.tipe];
+  const sym = ['WF','H','I','PIPA','HOLLOW'].includes(it.tipe);
+  const props = PROPS.filter(([k])=>it[k]!==undefined && !(sym && (k==='cx'||k==='cy')));
+  const dims = Object.entries(it.dims).map(([k,v])=>`<div class="k">${DIMLBL[k]||k}</div><div class="v">${dimf(v)}</div><div class="un">mm</div>`).join('');
+  const std = t.std.map(s=>{const x=META.standar[s]; return `<li><b>${esc(x.kode)}</b> — ${esc(x.judul)}${x.url?` · <a href="${x.url}" target="_blank" rel="noopener">tautan</a>`:''}</li>`}).join('');
+  const ven = t.vendor.map(v=>{const x=META.vendor[v]; return `<li><b>${esc(x.nama)}</b><br><span style="color:var(--muted)">${esc(x.produk)}</span>${x.url?`<br><a href="${x.url}" target="_blank" rel="noopener">${esc(x.ket||'Katalog')}</a>`:`<br><span style="color:var(--muted)">${esc(x.ket)}</span>`}</li>`}).join('');
+  $('#detail').innerHTML = `
+    <div class="dhead"><button class="btn close" onclick="closeDetail()">Tutup ✕</button>
+      <h2>${esc(it.nama)}</h2><div class="sub">${esc(t.label)}${it.kelompok?' · '+esc(it.kelompok):''}</div></div>
+    <div class="dbody">
+      <div class="draw">${drawSVG(it)}</div>
+      <div class="big">
+        <div><small>Berat</small><b>${nf(it.W)}</b> <small style="display:inline">kg/m</small></div>
+        <div><small>Per batang 6 m</small><b>${nf(it.W*6)}</b> <small style="display:inline">kg</small></div>
+        <div><small>Per batang 12 m</small><b>${nf(it.W*12)}</b> <small style="display:inline">kg</small></div>
+      </div>
+      ${it.catatan?`<div class="note">${esc(it.catatan)}</div>`:''}
+      <h3>Dimensi</h3><div class="kv">${dims}</div>
+      <h3>Properti penampang</h3>
+      <div class="kv">${props.map(([k,l,u,d])=>`<div class="k" title="${d}"><b>${l}</b>${d}</div><div class="v">${nf(it[k])}</div><div class="un">${u}</div>`).join('')}</div>
+      <div class="refs"><h3>Standar acuan</h3><ul>${std}</ul><h3>Referensi katalog vendor</h3><ul>${ven}</ul></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="copyItem(${it.id})">Salin properti</button></div>
+    </div>`;
+  $('#detail').classList.add('open');
+}
+function closeDetail(){ $('#detail').classList.remove('open'); }
+
+function copyItem(id){
+  const it = ITEMS.find(x=>x.id===id);
+  const lines = [it.nama, ...Object.entries(it.dims).map(([k,v])=>`${k} = ${dimf(v)} mm`),
+    ...PROPS.filter(([k])=>it[k]!==undefined).map(([k,l,u])=>`${l} = ${nf(it[k])} ${u}`)];
+  navigator.clipboard.writeText(lines.join('\n'));
+}
+
+function drawSVG(it){
+  const pts = it.outline.flat();
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const w=x1-x0, h=y1-y0, pad=Math.max(w,h)*0.22;
+  const vb=[x0-pad, -(y1+pad), w+2*pad, h+2*pad];
+  const d = it.outline.map(r=>'M'+r.map(p=>`${p[0]},${-p[1]}`).join('L')+'Z').join('');
+  const sw = Math.max(w,h)/220;
+  const cx = x0 + it.cx*10, cy = y0 + it.cy*10;
+  const fs = Math.max(w,h)*0.075;
+  let ax = `<line x1="${x0-pad*0.6}" y1="${-cy}" x2="${x1+pad*0.6}" y2="${-cy}" style="stroke:var(--accent)" stroke-width="${sw}" stroke-dasharray="${sw*6} ${sw*3}"/>
+    <line x1="${cx}" y1="${-(y0-pad*0.6)}" x2="${cx}" y2="${-(y1+pad*0.6)}" style="stroke:var(--accent)" stroke-width="${sw}" stroke-dasharray="${sw*6} ${sw*3}"/>
+    <text x="${x1+pad*0.62}" y="${-cy-fs*0.3}" font-size="${fs}" style="fill:var(--accent)" text-anchor="end">x</text>
+    <text x="${cx+fs*0.3}" y="${-(y1+pad*0.6)+fs}" font-size="${fs}" style="fill:var(--accent)">y</text>`;
+  if(it.vang!==undefined){
+    const L = Math.max(w,h)*0.8, g = it.vang*Math.PI/180, dx=Math.cos(g)*L/2, dy=Math.sin(g)*L/2;
+    ax += `<line x1="${cx-dx}" y1="${-(cy-dy)}" x2="${cx+dx}" y2="${-(cy+dy)}" style="stroke:var(--warn)" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*3}"/>
+      <text x="${cx+dx}" y="${-(cy+dy)}" font-size="${fs}" style="fill:var(--warn)">v</text>`;
+  }
+  const dimH = it.dims.H ?? it.dims.a ?? it.dims.d ?? it.dims.D, dimB = it.dims.B ?? it.dims.b ?? it.dims.a ?? it.dims.D;
+  const lbl = `<text x="${x0-pad*0.15}" y="${-(y0+h/2)}" font-size="${fs}" style="fill:var(--muted)" text-anchor="end" dominant-baseline="middle">${dimf(dimH)}</text>
+    <text x="${x0+w/2}" y="${-(y0-pad*0.2)+fs*0.4}" font-size="${fs}" style="fill:var(--muted)" text-anchor="middle" dominant-baseline="hanging">${dimf(dimB)}</text>`;
+  return `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Penampang ${esc(it.nama)}">
+    <path d="${d}" style="fill:var(--steel);stroke:var(--steel-dark)" fill-opacity=".55"  stroke-width="${sw*1.3}" fill-rule="evenodd" stroke-linejoin="round"/>
+    ${ax}<circle cx="${cx}" cy="${-cy}" r="${sw*3}" style="fill:var(--accent)"/>${lbl}</svg>`;
+}
+
+/* ------------------------------------------------------------ referensi lengkap */
+function buildRefs(){
+  const st = Object.values(META.standar).map(s=>`<tr><td><b>${esc(s.kode)}</b></td><td>${esc(s.judul)}</td><td>${s.url?`<a href="${s.url}" target="_blank" rel="noopener">buka</a>`:''}</td></tr>`).join('');
+  const vd = Object.values(META.vendor).map(v=>`<tr><td><b>${esc(v.nama)}</b></td><td>${esc(v.produk)}</td><td>${v.url?`<a href="${v.url}" target="_blank" rel="noopener">${esc(v.ket)}</a>`:esc(v.ket)}</td></tr>`).join('');
+  const map = TYPE_ORDER.map(t=>{const x=META.tipe[t]; return `<tr><td><b>${esc(x.label)}</b></td><td>${x.std.map(s=>META.standar[s].kode).join(', ')}</td><td>${x.vendor.map(v=>META.vendor[v].nama.split(' (')[0].split(' —')[0]).join('; ')}</td></tr>`}).join('');
+  $('#refbody').innerHTML = `<h3 style="margin-top:12px">Per jenis profil</h3><table>${map}</table>
+    <h3 style="margin-top:16px">Standar</h3><table>${st}</table>
+    <h3 style="margin-top:16px">Katalog vendor / produsen</h3><table>${vd}</table>
+    <p class="hint">Tautan katalog Scribd adalah salinan unggahan pihak ketiga; minta katalog terbaru langsung ke pabrik/distributor resmi.</p>`;
+}
+
+/* ------------------------------------------------------------ CSV */
+function downloadCSV(){
+  const keys = ['nama','tipe','W','A','Ix','Iy','Sx','Sy','Zx','Zy','rx','ry','cx','cy','J','Cw','Iu','Iv','rv'];
+  const rows = [keys.concat(['dimensi','standar']).join(';')];
+  for(const it of LAST){
+    const t = META.tipe[it.tipe];
+    rows.push(keys.map(k=>k==='nama'||k==='tipe'?it[k]:(it[k]===undefined?'':nf(it[k],5))).join(';') + ';' +
+      Object.entries(it.dims).map(([k,v])=>k+'='+dimf(v)).join(' ') + ';' + t.std.map(s=>META.standar[s].kode).join(', '));
+  }
+  const blob = new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'profil_baja.csv'; a.click();
+}
+
+/* ------------------------------------------------------------ TULANGAN BETON */
+const asBar = d => 0.25*Math.PI*d*d;              // mm²
+const kgm   = d => asBar(d)*7850e-6;              // kg/m
+const DIAS = [
+  {d:6,k:'P6'},{d:8,k:'P8'},{d:10,k:'P10 · D10'},{d:12,k:'P12'},{d:13,k:'D13'},{d:16,k:'P16 · D16'},
+  {d:19,k:'D19'},{d:22,k:'D22'},{d:25,k:'D25'},{d:29,k:'D29'},{d:32,k:'D32'},{d:36,k:'D36'},{d:40,k:'D40'},{d:50,k:'D50'}];
+const num = id => parseFloat($('#'+id).value);
+const list = id => $('#'+id).value.split(/[\s,;]+/).map(parseFloat).filter(v=>v>0);
+const f3 = v => v.toFixed(3).replace('.',',');
+
+/* fungsi murni (dipakai juga oleh pengujian terhadap Tabel Penulangan.xlsx) */
+const TUL = {
+  longitudinal:(dias,nmax)=>Array.from({length:nmax},(_,i)=>dias.map(d=>(i+1)*asBar(d))),
+  sengkang:(dias,legs,sList)=>sList.map(s=>dias.flatMap(d=>legs.map(n=>n*asBar(d)/s))),
+  maxBar:(bList,dias,cover,dbs,s)=>bList.map(b=>dias.map(db=>Math.max(0,Math.floor((b-2*(cover+dbs)+s)/(s+db))))),
+  pelat:(dias,sList)=>sList.map(s=>dias.map(d=>1000*asBar(d)/s)),
+};
+const nPerLayer = (b,db,cover,dbs,s) => Math.max(0,Math.floor((b-2*(cover+dbs)+s)/(s+db)));
+
+function matHTML({corner, groups, cols, rows, rowHead, cell}){
+  let h = '<thead>';
+  if(groups) h += `<tr><th class="rh" rowspan="2">${corner}</th>${groups.map(g=>`<th class="g" colspan="${g.span}">${g.label}</th>`).join('')}</tr><tr>`;
+  else h += `<tr><th class="rh">${corner}</th>`;
+  h += cols.map((c,j)=>`<th class="${groups && c.first?'g':''}">${c.label}</th>`).join('') + '</tr></thead><tbody>';
+  h += rows.map((r,i)=>`<tr${r.sel?' class="rowsel"':''}><td class="rh">${rowHead(i)}</td>${r.vals.map((v,j)=>cell(v,i,j)).join('')}</tr>`).join('');
+  return h + '</tbody>';
+}
+
+function renderTul(){
+  const P = {b:num('tB'), cover:num('tCover'), dbs:+$('#tDbs').value, s:num('tS'), agg:num('tAgg'), len:num('tLen')||12};
+
+  /* catatan jarak bersih SNI 2847:2019 25.2.1 */
+  const sMinFor = db => Math.max(25, db, 4/3*(P.agg||0));
+  $('#tSnote').innerHTML = `Jarak bersih minimum SNI 2847:2019 25.2.1: s ≥ maks(25; db; 4/3·${dimf(P.agg||0)}) = `+
+    [13,16,19,22,25,29,32].map(d=>`D${d}: <b>${nf(sMinFor(d),3)}</b>`).join(' · ')+' mm' +
+    ([13,16,19,22,25,29,32].some(d=>P.s<sMinFor(d)) ? ` <span class="pill n">s = ${dimf(P.s)} mm kurang untuk ${[13,16,19,22,25,29,32].filter(d=>P.s<sMinFor(d)).map(d=>'D'+d).join(', ')}</span>` : ' <span class="pill y">s memenuhi</span>');
+
+  /* 1. berat per diameter */
+  $('#mBerat').innerHTML = `<thead><tr><th class="rh">Ø (mm)</th><th style="text-align:left">Sebutan</th><th>Luas<br>mm²</th><th>Keliling<br>mm</th><th>Berat<br>kg/m</th><th>Per batang ${dimf(P.len)} m<br>kg</th><th>Batang<br>per ton</th></tr></thead><tbody>`+
+    DIAS.map(x=>{const w=kgm(x.d); return `<tr><td class="rh">${x.d}</td><td style="text-align:left;font-family:var(--sans)">${x.k}</td><td>${nf(asBar(x.d))}</td><td>${nf(Math.PI*x.d)}</td><td><b>${f3(w)}</b></td><td>${nf(w*P.len)}</td><td>${nf(1000/(w*P.len),3)}</td></tr>`}).join('')+'</tbody>';
+  if(!$('#cD').options.length) $('#cD').innerHTML = DIAS.map(x=>`<option value="${x.d}" ${x.d===13?'selected':''}>${x.k}</option>`).join('');
+  $('#cRes').textContent = nf(kgm(+$('#cD').value)*(num('cN')||0)*(num('cL')||0), 5);
+
+  /* 2. luas longitudinal */
+  const lD = list('lDias'), lN = Math.min(200, Math.max(1, Math.round(num('lN')||40))), lReq = num('lReq');
+  const L = TUL.longitudinal(lD, lN);
+  const minIdx = lD.map((d,j)=>isNaN(lReq)?-1:L.findIndex(r=>r[j]>=lReq));
+  $('#mLong').innerHTML = matHTML({corner:'n', cols:lD.map(d=>({label:'D'+d})), rows:L.map(v=>({vals:v})), rowHead:i=>i+1,
+    cell:(v,i,j)=>`<td class="${!isNaN(lReq)&&v>=lReq?(minIdx[j]===i?'min':'ok'):''}">${nf(v)}</td>`});
+  if(!isNaN(lReq) && lD.length){
+    const opts = lD.map((d,j)=>{ const n=minIdx[j]+1; if(n<=0) return null;
+      const nl = nPerLayer(P.b,d,P.cover,P.dbs,P.s); return {d,n,As:n*asBar(d),w:n*kgm(d),nl,lap:nl?Math.ceil(n/nl):Infinity, sOK:P.s>=sMinFor(d)}; }).filter(Boolean);
+    const best = opts.filter(o=>o.lap===1).sort((a,b)=>a.w-b.w)[0];
+    $('#lSum').innerHTML = `<table><tr><th>Pilihan</th><th>As (mm²)</th><th>As/As perlu</th><th>Berat (kg/m)</th><th>Maks per lapis (b = ${dimf(P.b)})</th><th>Lapis</th></tr>`+
+      opts.map(o=>`<tr><td><b>${o.n}D${o.d}</b>${o===best?' <span class="pill y">teringan 1 lapis</span>':''}</td><td>${nf(o.As)}</td><td>${nf(o.As/lReq,3)}</td><td>${f3(o.w)}</td><td>${o.nl}</td><td>${o.lap===Infinity?'<span class="pill n">tidak muat</span>':o.lap===1?'<span class="pill y">1 lapis</span>':`<span class="pill n">${o.lap} lapis</span>`}</td></tr>`).join('')+'</table>';
+  } else $('#lSum').innerHTML = '<p class="hint">Isi <b>As perlu</b> untuk menandai kombinasi yang memenuhi dan melihat pilihan teringan yang muat satu lapis pada lebar b.</p>';
+
+  /* 3. jumlah maks per lapis */
+  const b0=num('mB0'), b1=num('mB1'), bs=num('mBs')||50, mD=list('mDias');
+  const bList=[]; if(b1>=b0) for(let b=b0;b<=b1+1e-9 && bList.length<300;b+=bs) bList.push(b);
+  const M = TUL.maxBar(bList, mD, P.cover, P.dbs, P.s);
+  $('#mMax').innerHTML = matHTML({corner:'b (mm)', cols:mD.map(d=>({label:'D'+d})), rows:M.map((v,i)=>({vals:v, sel: bList[i]===P.b})), rowHead:i=>bList[i],
+    cell:(v,i,j)=>`<td class="${P.s<sMinFor(mD[j])?'bad':''}">${v}</td>`});
+  $('#mNote').textContent = `Selimut ${dimf(P.cover)} mm · Ø sengkang ${P.dbs} mm · jarak bersih ${dimf(P.s)} mm. Baris kuning = b balok di parameter. Angka oranye = jarak bersih kurang dari syarat minimum untuk diameter itu.`;
+
+  /* 4. sengkang */
+  const sD=list('sDias'), sL=list('sLegs').map(Math.round), sS=list('sS'), sReq=num('sReq');
+  const SG = TUL.sengkang(sD, sL, sS);
+  $('#mSeng').innerHTML = matHTML({corner:'s (mm)', groups:sD.map(d=>({label:'Ø'+d, span:sL.length})),
+    cols:sD.flatMap(d=>sL.map((n,k)=>({label:n+' kaki', first:k===0}))), rows:SG.map(v=>({vals:v})), rowHead:i=>sS[i],
+    cell:(v,i,j)=>`<td class="${j%sL.length===0?'gl ':''}${!isNaN(sReq)&&v>=sReq?'ok':''}">${f3(v)}</td>`});
+  if(!isNaN(sReq)){
+    // untuk tiap diameter & jumlah kaki: s terbesar yang masih memenuhi
+    const rows=[];
+    sD.forEach(d=>sL.forEach(n=>{ const sMax = n*asBar(d)/sReq; const pick = sS.filter(s=>s<=sMax).sort((a,b)=>b-a)[0];
+      rows.push(`<tr><td><b>${n} kaki Ø${d}</b></td><td>${nf(sMax,4)}</td><td>${pick?`<b>${pick}</b>`:'<span class="pill n">tidak ada di daftar s</span>'}</td><td>${pick?f3(n*asBar(d)/pick):''}</td></tr>`); }));
+    $('#sSum').innerHTML = `<table><tr><th>Sengkang</th><th>s maks teoritis (mm)</th><th>s dipilih dari daftar</th><th>Av/s (mm²/mm)</th></tr>${rows.join('')}</table><p class="hint">Cek juga batas s maksimum SNI 2847:2019 (mis. d/2 dan 600 mm untuk geser balok, serta syarat sengkang tertutup di daerah sendi plastis SRPMK).</p>`;
+  } else $('#sSum').innerHTML = '<p class="hint">Isi <b>Av/s perlu</b> (= Vs / (fyt·d)) untuk menandai kombinasi yang memenuhi.</p>';
+
+  /* 5. pelat */
+  const pD=list('pDias'), pS=list('pS'), pReq=num('pReq');
+  const PL = TUL.pelat(pD, pS);
+  $('#mPelat').innerHTML = matHTML({corner:'s (mm)', groups:pD.map(d=>({label:'Ø'+d, span:2})),
+    cols:pD.flatMap(d=>[{label:'mm²/m',first:true},{label:'kg/m²'}]), rows:PL.map(v=>({vals:v.flatMap((a,j)=>[a, a*7850e-6])})), rowHead:i=>pS[i],
+    cell:(v,i,j)=>j%2===0?`<td class="gl ${!isNaN(pReq)&&v>=pReq?'ok':''}">${nf(v)}</td>`:`<td style="color:var(--muted)">${f3(v)}</td>`});
+  if(!isNaN(pReq)){
+    const o = pD.map(d=>{const sMax=1000*asBar(d)/pReq; const pick=pS.filter(s=>s<=sMax).sort((a,b)=>b-a)[0]; return pick?{d,s:pick,As:1000*asBar(d)/pick,w:1000*asBar(d)/pick*7850e-6}:null;}).filter(Boolean);
+    const best=[...o].sort((a,b)=>a.w-b.w)[0];
+    $('#pSum').innerHTML = `<table><tr><th>Pilihan</th><th>As (mm²/m)</th><th>Berat satu arah (kg/m²)</th></tr>`+
+      o.map(x=>`<tr><td><b>Ø${x.d}-${x.s}</b>${x===best?' <span class="pill y">teringan</span>':''}</td><td>${nf(x.As)}</td><td>${f3(x.w)}</td></tr>`).join('')+'</table>';
+  } else $('#pSum').innerHTML = '<p class="hint">Isi <b>As perlu</b> per meter untuk memilih diameter dan jarak teringan.</p>';
+}
+
+function copyTable(id){
+  const rows=[...document.querySelectorAll('#'+id+' tr')].map(tr=>[...tr.children].map(c=>c.innerText.replace(/\n/g,' ')).join('\t'));
+  navigator.clipboard.writeText(rows.join('\n'));
+}
+
+function setPage(p){
+  document.body.classList.toggle('tul', p==='tul');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.p===p));
+  if(p==='tul'){ renderTul(); history.replaceState(null,'','#tul'); }
+  else run();
+}
+
+/* ------------------------------------------------------------ event */
+buildChips(); buildRefs();
+$('#chips').addEventListener('click',e=>{
+  const c = e.target.closest('.chip'); if(!c) return;
+  const t = c.dataset.t;
+  if(!t) S.types.clear();
+  else if(e.ctrlKey||e.metaKey||e.shiftKey){ S.types.has(t)?S.types.delete(t):S.types.add(t); }
+  else { if(S.types.size===1 && S.types.has(t)) S.types.clear(); else { S.types.clear(); S.types.add(t);} }
+  run();
+});
+$('#q').addEventListener('input', run);
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter' && LAST[0]) showDetail(LAST[0].id); });
+['#wmin','#wmax',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).addEventListener('input',run));
+$('#sort').addEventListener('change',()=>{S.sortKey=null; run();});
+$('#len').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.len=+b.dataset.l; document.querySelectorAll('#len button').forEach(x=>x.classList.toggle('on',x===b));
+  COLS[3].h='Per batang'; run();
+});
+$('#thead').addEventListener('click',e=>{
+  const th=e.target.closest('th'); if(!th) return;
+  const k=th.dataset.k;
+  if(S.sortKey===k) S.sortDir*=-1; else { S.sortKey=k; S.sortDir = (k==='nama'||k==='tipe')?1:-1; }
+  run();
+});
+$('#tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-id]'); if(tr) showDetail(+tr.dataset.id); });
+$('#reset').addEventListener('click',()=>{
+  $('#q').value=''; ['#wmin','#wmax',...reqFields.map(r=>'#'+r[0])].forEach(s=>$(s).value='');
+  $('#sort').value='rel'; S.types.clear(); S.sortKey=null; run();
+});
+$('#csv').addEventListener('click',downloadCSV);
+document.addEventListener('keydown',e=>{
+  if(e.key==='/' && document.activeElement!==$('#q')){ e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  if(e.key==='Escape') closeDetail();
+});
+$('#tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setPage(b.dataset.p); });
+$('#pg-tul').addEventListener('input', renderTul);
+$('#pg-tul').addEventListener('change', renderTul);
+$('#pg-tul').addEventListener('click', e=>{ const b=e.target.closest('[data-copy]'); if(b){ copyTable(b.dataset.copy); b.textContent='Tersalin ✓'; setTimeout(()=>b.textContent='Salin ke Excel',1200);} });
+$('#banner').addEventListener('click', e=>{ if(e.target.closest('[data-goto-tul]')) setPage('tul'); });
+if(location.hash.startsWith('#q=')) $('#q').value = decodeURIComponent(location.hash.slice(3));
+const first = run();
+if(first[0] && window.innerWidth>1200) showDetail(first[0].id);
+if(location.hash==='#tul') setPage('tul');
+</script>
+</body>
+</html>
